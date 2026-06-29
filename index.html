@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IBM Telco Customer Churn 分析報告</title>
+  <style>
+    :root {
+      --ink: #17202a;
+      --muted: #617083;
+      --line: #d9e1ea;
+      --paper: #fbfcfe;
+      --panel: #ffffff;
+      --accent: #0f766e;
+      --accent-soft: #d9f3ef;
+      --warn: #b42318;
+      --warn-soft: #ffe4df;
+      --gold: #b7791f;
+      --blue: #2563eb;
+      --green: #15803d;
+      --shadow: 0 10px 28px rgba(17, 24, 39, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Segoe UI", "Noto Sans TC", Arial, sans-serif;
+      line-height: 1.55;
+    }
+
+    header {
+      background: #0e2f35;
+      color: #fff;
+      padding: 40px 24px 34px;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    .hero {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      color: #cbece7;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      margin: 18px 0 10px;
+      font-size: clamp(30px, 4vw, 48px);
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 22px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .subhead {
+      max-width: 820px;
+      color: #d9f4f1;
+      font-size: 17px;
+    }
+
+    .section {
+      margin-top: 24px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .kpis {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .two-col {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    }
+
+    .three-col {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .kpi-value {
+      margin-top: 8px;
+      font-size: 32px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .kpi-note {
+      margin-top: 9px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #075e57;
+      font-size: 13px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .story {
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: #f2fbf9;
+      padding: 14px 16px;
+      border-radius: 6px;
+    }
+
+    .callout.warn {
+      border-left-color: var(--warn);
+      background: var(--warn-soft);
+    }
+
+    .chart {
+      display: grid;
+      gap: 11px;
+      margin-top: 12px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(120px, 190px) 1fr 70px;
+      gap: 12px;
+      align-items: center;
+      min-height: 30px;
+    }
+
+    .bar-label {
+      color: #233142;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .bar-track {
+      height: 12px;
+      background: #edf2f7;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar {
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+    }
+
+    .bar.warn {
+      background: var(--warn);
+    }
+
+    .bar.blue {
+      background: var(--blue);
+    }
+
+    .bar.green {
+      background: var(--green);
+    }
+
+    .bar-value {
+      color: #233142;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: #435366;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0;
+      background: #f6f8fb;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .risk {
+      color: var(--warn);
+      font-weight: 800;
+    }
+
+    .good {
+      color: var(--green);
+      font-weight: 800;
+    }
+
+    .field-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .field {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .field strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .field span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    footer {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px 38px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+      .kpis,
+      .two-col,
+      .three-col,
+      .field-list {
+        grid-template-columns: 1fr;
+      }
+
+      .bar-row {
+        grid-template-columns: 1fr;
+        gap: 5px;
+      }
+
+      .bar-value {
+        text-align: left;
+      }
+
+      table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+
+      header {
+        background: #fff;
+        color: var(--ink);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .subhead,
+      .eyebrow {
+        color: var(--ink);
+      }
+
+      .card {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hero">
+      <div class="eyebrow">Kaggle IBM Telco Customer Churn Dataset</div>
+      <h1>電信客戶流失分析報告</h1>
+      <p class="subhead">這份資料描述加州電信客戶的服務、合約、付款、費用與是否流失。報告重點是找出哪些客戶比較容易取消服務，以及資料在建模時有哪些要小心的地方。</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="section grid kpis" aria-label="核心指標">
+      <article class="card">
+        <div class="kpi-label">客戶筆數</div>
+        <div class="kpi-value">7,043</div>
+        <div class="kpi-note">每列代表一位客戶，CustomerID 無重複。</div>
+      </article>
+      <article class="card">
+        <div class="kpi-label">原始欄位</div>
+        <div class="kpi-value">33</div>
+        <div class="kpi-note">涵蓋地理、人口、服務、付款與流失資訊。</div>
+      </article>
+      <article class="card">
+        <div class="kpi-label">已流失客戶</div>
+        <div class="kpi-value">1,869</div>
+        <div class="kpi-note">未流失客戶為 5,174 人。</div>
+      </article>
+      <article class="card">
+        <div class="kpi-label">整體流失率</div>
+        <div class="kpi-value risk">26.54%</div>
+        <div class="kpi-note">約每 4 位客戶就有 1 位流失。</div>
+      </article>
+    </section>
+
+    <section class="section grid two-col">
+      <article class="card">
+        <h2>這份資料是什麼？</h2>
+        <p class="story">它是一份電信公司客戶流失資料。資料可以用來回答：誰離開了？他們有什麼共同特徵？哪些服務或合約型態比較容易造成流失？如果要建立流失預測模型，哪些欄位可以使用，哪些欄位會造成資料洩漏？</p>
+        <div class="pill-row" aria-label="資料範圍">
+          <span class="pill">United States</span>
+          <span class="pill">California</span>
+          <span class="pill">1,129 cities</span>
+          <span class="pill">1,652 zip codes</span>
+          <span class="pill">Telco_Churn worksheet</span>
+        </div>
+      </article>
+      <article class="card">
+        <h2>核心結論</h2>
+        <div class="callout">
+          <p><strong>最高風險客群：</strong>月租型合約、1-6 個月年資、光纖網路客戶，流失率達 <strong>74.15%</strong>。短年資與缺乏長約綁定，是非常強的流失訊號。</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="section grid two-col">
+      <article class="card">
+        <h2>合約類型與流失率</h2>
+        <div class="chart">
+          <div class="bar-row">
+            <div class="bar-label">Month-to-month</div>
+            <div class="bar-track"><div class="bar warn" style="width: 42.71%;"></div></div>
+            <div class="bar-value">42.71%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">One year</div>
+            <div class="bar-track"><div class="bar" style="width: 11.27%;"></div></div>
+            <div class="bar-value">11.27%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">Two year</div>
+            <div class="bar-track"><div class="bar green" style="width: 2.83%;"></div></div>
+            <div class="bar-value">2.83%</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>年資區間與流失率</h2>
+        <div class="chart">
+          <div class="bar-row">
+            <div class="bar-label">1-6 個月</div>
+            <div class="bar-track"><div class="bar warn" style="width: 53.33%;"></div></div>
+            <div class="bar-value">53.33%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">7-12 個月</div>
+            <div class="bar-track"><div class="bar warn" style="width: 35.89%;"></div></div>
+            <div class="bar-value">35.89%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">13-24 個月</div>
+            <div class="bar-track"><div class="bar" style="width: 28.71%;"></div></div>
+            <div class="bar-value">28.71%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">25-48 個月</div>
+            <div class="bar-track"><div class="bar" style="width: 20.39%;"></div></div>
+            <div class="bar-value">20.39%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">49-72 個月</div>
+            <div class="bar-track"><div class="bar green" style="width: 9.51%;"></div></div>
+            <div class="bar-value">9.51%</div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="section grid three-col">
+      <article class="card">
+        <h2>網路服務</h2>
+        <div class="chart">
+          <div class="bar-row">
+            <div class="bar-label">Fiber optic</div>
+            <div class="bar-track"><div class="bar warn" style="width: 41.89%;"></div></div>
+            <div class="bar-value">41.89%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">DSL</div>
+            <div class="bar-track"><div class="bar" style="width: 18.96%;"></div></div>
+            <div class="bar-value">18.96%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">No internet</div>
+            <div class="bar-track"><div class="bar green" style="width: 7.40%;"></div></div>
+            <div class="bar-value">7.40%</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>付款方式</h2>
+        <div class="chart">
+          <div class="bar-row">
+            <div class="bar-label">Electronic check</div>
+            <div class="bar-track"><div class="bar warn" style="width: 45.29%;"></div></div>
+            <div class="bar-value">45.29%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">Mailed check</div>
+            <div class="bar-track"><div class="bar" style="width: 19.11%;"></div></div>
+            <div class="bar-value">19.11%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">Bank transfer</div>
+            <div class="bar-track"><div class="bar" style="width: 16.71%;"></div></div>
+            <div class="bar-value">16.71%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">Credit card</div>
+            <div class="bar-track"><div class="bar green" style="width: 15.24%;"></div></div>
+            <div class="bar-value">15.24%</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>家庭屬性</h2>
+        <div class="chart">
+          <div class="bar-row">
+            <div class="bar-label">無扶養親屬</div>
+            <div class="bar-track"><div class="bar warn" style="width: 32.55%;"></div></div>
+            <div class="bar-value">32.55%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">有扶養親屬</div>
+            <div class="bar-track"><div class="bar green" style="width: 6.52%;"></div></div>
+            <div class="bar-value">6.52%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">Senior citizen</div>
+            <div class="bar-track"><div class="bar warn" style="width: 41.68%;"></div></div>
+            <div class="bar-value">41.68%</div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="section card">
+      <h2>高風險客群交叉分析</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>客群</th>
+            <th class="num">客戶數</th>
+            <th class="num">流失數</th>
+            <th class="num">流失率</th>
+            <th>解讀</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Month-to-month + 1-6 個月 + Fiber optic</td>
+            <td class="num">619</td>
+            <td class="num">459</td>
+            <td class="num risk">74.15%</td>
+            <td>新客戶、光纖、高月費且沒有長約綁定，是最需要優先介入的族群。</td>
+          </tr>
+          <tr>
+            <td>Month-to-month + 7-12 個月 + Fiber optic</td>
+            <td class="num">297</td>
+            <td class="num">184</td>
+            <td class="num risk">61.95%</td>
+            <td>年資稍長但仍未穩定，留存策略仍有急迫性。</td>
+          </tr>
+          <tr>
+            <td>Month-to-month + Fiber optic + Electronic check</td>
+            <td class="num">1,307</td>
+            <td class="num">789</td>
+            <td class="num risk">60.37%</td>
+            <td>樣本數大、流失率高，是最有商業價值的行動族群。</td>
+          </tr>
+          <tr>
+            <td>Fiber optic + Month-to-month + 無線上安全與技術支援</td>
+            <td class="num">1,524</td>
+            <td class="num">925</td>
+            <td class="num risk">60.70%</td>
+            <td>可能代表服務體驗與支援不足，適合推安全服務、技術支援或客服關懷。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section grid two-col">
+      <article class="card">
+        <h2>主要流失原因</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Churn Reason</th>
+              <th class="num">人數</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Attitude of support person</td><td class="num">192</td></tr>
+            <tr><td>Competitor offered higher download speeds</td><td class="num">189</td></tr>
+            <tr><td>Competitor offered more data</td><td class="num">162</td></tr>
+            <tr><td>Don't know</td><td class="num">154</td></tr>
+            <tr><td>Competitor made better offer</td><td class="num">140</td></tr>
+            <tr><td>Attitude of service provider</td><td class="num">135</td></tr>
+            <tr><td>Competitor had better devices</td><td class="num">130</td></tr>
+            <tr><td>Network reliability</td><td class="num">103</td></tr>
+            <tr><td>Product dissatisfaction</td><td class="num">102</td></tr>
+            <tr><td>Price too high</td><td class="num">98</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article class="card">
+        <h2>資料品質與建模提醒</h2>
+        <div class="callout warn">
+          <p><strong>不要把 Churn Reason 當成預測特徵。</strong>這個欄位只有已流失客戶才有值，未流失客戶為空，屬於事後資訊。拿它訓練模型會造成資料洩漏。</p>
+        </div>
+        <div class="callout warn" style="margin-top: 12px;">
+          <p><strong>Churn Score 也要小心。</strong>它很可能是 IBM 或資料提供者已計算好的流失風險分數。如果目標是自己建立 churn model，建議先排除。</p>
+        </div>
+        <div class="callout" style="margin-top: 12px;">
+          <p><strong>Total Charges 有 11 筆非數值。</strong>這 11 筆都是 Tenure Months = 0 的新客戶，可視分析目的補 0、保留缺值或排除。</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="section card">
+      <h2>欄位速讀</h2>
+      <div class="field-list">
+        <div class="field">
+          <strong>CustomerID, Count</strong>
+          <span>客戶識別與計數欄。CustomerID 無重複，Count 幾乎可視為每列一位客戶。</span>
+        </div>
+        <div class="field">
+          <strong>Country, State, City, Zip Code, Latitude, Longitude</strong>
+          <span>地理位置欄。這份資料全在 United States / California。</span>
+        </div>
+        <div class="field">
+          <strong>Gender, Senior Citizen, Partner, Dependents</strong>
+          <span>人口與家庭屬性，用於觀察客群特徵。</span>
+        </div>
+        <div class="field">
+          <strong>Phone Service, Internet Service, Tech Support</strong>
+          <span>服務訂閱狀態，可檢查哪些產品組合比較容易流失。</span>
+        </div>
+        <div class="field">
+          <strong>Contract, Payment Method, Paperless Billing</strong>
+          <span>合約與付款方式，是本資料中最明顯的流失訊號之一。</span>
+        </div>
+        <div class="field">
+          <strong>Monthly Charges, Total Charges</strong>
+          <span>月費與累計費用。月費高的光纖族群需搭配合約與年資一起看。</span>
+        </div>
+        <div class="field">
+          <strong>Churn Label, Churn Value</strong>
+          <span>目標變數。Yes/No 文字標籤與 1/0 數值標籤。</span>
+        </div>
+        <div class="field">
+          <strong>Churn Score, CLTV, Churn Reason</strong>
+          <span>流失風險、客戶終身價值與離開原因。適合做商業解讀，但建模時要確認是否可用。</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    報告產生日期：2026-06-29。資料來源：Kaggle yeanzc/telco-customer-churn-ibm-dataset，本報告依下載的 Telco_customer_churn.xlsx 進行探索分析。
+  </footer>
+</body>
+</html>
